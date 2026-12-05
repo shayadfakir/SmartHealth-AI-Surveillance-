@@ -1,3 +1,3 @@
 git add .
-git commit -m "feat(ui/robot): compact navbar/sidebar UI & 4-edge peeking 3D AI floating robot assistant"
+git commit -m "refactor: simplify project structure, remove unused ml-service, streamline full-color health card and add project tracking"
 git push

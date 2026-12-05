@@ -328,11 +328,7 @@ const AppContent: React.FC = () => {
                 />
               )}
               {currentTab === 'doctor-appointments' && <DoctorAppointmentsPage />}
-              {currentTab === 'surveillance-map' && (
-                user?.doctor?.verificationStatus === 'VERIFIED'
-                  ? <LeafletDiseaseMap />
-                  : <DoctorVerificationGate verificationStatus={user?.doctor?.verificationStatus} onGoProfile={() => setCurrentTab('profile')} />
-              )}
+              {currentTab === 'surveillance-map' && <LeafletDiseaseMap />}
             </>
           )}
 

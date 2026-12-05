@@ -33,8 +33,6 @@ export interface UserProfile {
     id: string;
     licenseNumber: string;
     specialty: string;
-    verificationStatus?: string;
-    verifiedAt?: string;
     hospital?: {
       id: string;
       name: string;

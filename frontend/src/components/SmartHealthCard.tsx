@@ -8,12 +8,7 @@ import {
   MapPin,
   Phone,
   AlertTriangle,
-  Sparkles,
-  Layers,
-  Palette,
-  Check,
   CreditCard,
-  QrCode,
   Info,
 } from 'lucide-react';
 
@@ -33,92 +28,26 @@ interface SmartHealthCardProps {
   };
 }
 
-interface CardTheme {
-  id: string;
-  name: string;
-  gradient: string;
-  accent: string;
-  badgeBg: string;
-  badgeBorder: string;
-  badgeColor: string;
-  textColor: string;
-  subTextColor: string;
-  border: string;
-  previewColor: string;
-}
-
-const THEMES: CardTheme[] = [
-  {
-    id: 'ocean',
-    name: 'Sapphire Ocean',
-    gradient: 'linear-gradient(135deg, #0a192f 0%, #1e3a8a 50%, #0284c7 100%)',
-    accent: '#38bdf8',
-    badgeBg: 'rgba(56, 189, 248, 0.22)',
-    badgeBorder: 'rgba(56, 189, 248, 0.55)',
-    badgeColor: '#38bdf8',
-    textColor: '#ffffff',
-    subTextColor: '#93c5fd',
-    border: 'rgba(255, 255, 255, 0.22)',
-    previewColor: '#0284c7',
-  },
-  {
-    id: 'emerald',
-    name: 'Emerald Health',
-    gradient: 'linear-gradient(135deg, #022c22 0%, #065f46 50%, #10b981 100%)',
-    accent: '#34d399',
-    badgeBg: 'rgba(52, 211, 153, 0.22)',
-    badgeBorder: 'rgba(52, 211, 153, 0.55)',
-    badgeColor: '#34d399',
-    textColor: '#ffffff',
-    subTextColor: '#a7f3d0',
-    border: 'rgba(255, 255, 255, 0.22)',
-    previewColor: '#059669',
-  },
-  {
-    id: 'amethyst',
-    name: 'Royal Orchid',
-    gradient: 'linear-gradient(135deg, #2e1065 0%, #581c87 50%, #9333ea 100%)',
-    accent: '#e879f9',
-    badgeBg: 'rgba(232, 121, 249, 0.22)',
-    badgeBorder: 'rgba(232, 121, 249, 0.55)',
-    badgeColor: '#e879f9',
-    textColor: '#ffffff',
-    subTextColor: '#f0abfc',
-    border: 'rgba(255, 255, 255, 0.22)',
-    previewColor: '#9333ea',
-  },
-  {
-    id: 'ruby',
-    name: 'Crimson Vitality',
-    gradient: 'linear-gradient(135deg, #4c0519 0%, #9f1239 50%, #e11d48 100%)',
-    accent: '#fb7185',
-    badgeBg: 'rgba(251, 113, 133, 0.22)',
-    badgeBorder: 'rgba(251, 113, 133, 0.55)',
-    badgeColor: '#fb7185',
-    textColor: '#ffffff',
-    subTextColor: '#fecdd3',
-    border: 'rgba(255, 255, 255, 0.22)',
-    previewColor: '#e11d48',
-  },
-  {
-    id: 'obsidian',
-    name: 'Cyber Gold',
-    gradient: 'linear-gradient(135deg, #09090b 0%, #1c1917 50%, #b45309 100%)',
-    accent: '#fbbf24',
-    badgeBg: 'rgba(251, 191, 36, 0.22)',
-    badgeBorder: 'rgba(251, 191, 36, 0.55)',
-    badgeColor: '#fbbf24',
-    textColor: '#ffffff',
-    subTextColor: '#fde68a',
-    border: 'rgba(251, 191, 36, 0.35)',
-    previewColor: '#b45309',
-  },
-];
+// Single Default Official SmartHealth Card Theme (Government Sovereign Navy & Cyan)
+const DEFAULT_CARD_THEME = {
+  name: 'Official SmartHealth',
+  gradient: 'linear-gradient(135deg, #0a192f 0%, #1e3a8a 50%, #0284c7 100%)',
+  solidBg: '#0a192f',
+  accent: '#38bdf8',
+  badgeBg: 'rgba(56, 189, 248, 0.22)',
+  badgeBorder: 'rgba(56, 189, 248, 0.55)',
+  badgeColor: '#38bdf8',
+  textColor: '#ffffff',
+  subTextColor: '#93c5fd',
+  border: 'rgba(255, 255, 255, 0.22)',
+  previewColor: '#0284c7',
+};
 
 export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [selectedTheme, setSelectedTheme] = useState<CardTheme>(THEMES[0]);
   const [cardSide, setCardSide] = useState<'front' | 'back' | 'both'>('both');
+  const [isPrinting, setIsPrinting] = useState(false);
+  const theme = DEFAULT_CARD_THEME;
 
   const emergencyUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/emergency/${cardData.healthId}`
@@ -126,7 +55,8 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
 
   const qrContent = cardData.qrValue || emergencyUrl;
 
-  // Ultra-reliable High-DPI Color Printing Handler via dedicated hidden print frame
+  // Ultra-reliable High-DPI Full-Color Printing Handler via invisible iframe
+  // Solves popup blockers and forces browser background graphics in full color
   const handlePrint = () => {
     const printArea = cardRef.current;
     if (!printArea) {
@@ -134,9 +64,30 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
       return;
     }
 
-    const printWindow = window.open('', '_blank', 'width=900,height=750');
-    if (!printWindow) {
+    setIsPrinting(true);
+
+    // Clean up any old print iframe
+    const oldFrame = document.getElementById('smarthealth-print-frame');
+    if (oldFrame) {
+      oldFrame.remove();
+    }
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'smarthealth-print-frame';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.style.pointerEvents = 'none';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
       window.print();
+      setIsPrinting(false);
       return;
     }
 
@@ -158,8 +109,13 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
               color-adjust: exact !important;
             }
 
+            @page {
+              size: A4 portrait;
+              margin: 12mm 10mm;
+            }
+
             body {
-              background: #ffffff;
+              background: #ffffff !important;
               font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
               display: flex;
               flex-direction: column;
@@ -167,15 +123,17 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
               justifyContent: center;
               padding: 20px;
               color: #0f172a;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
             }
 
             .print-header {
               text-align: center;
-              margin-bottom: 16px;
+              margin-bottom: 18px;
             }
 
             .print-header h1 {
-              font-size: 16px;
+              font-size: 17px;
               font-weight: 800;
               color: #0f172a;
               text-transform: uppercase;
@@ -185,36 +143,45 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
             .print-header p {
               font-size: 11px;
               color: #64748b;
-              margin-top: 3px;
+              margin-top: 4px;
             }
 
             .cards-wrapper {
               display: flex;
               flex-direction: column;
-              gap: 20px;
+              gap: 24px;
               width: 100%;
               max-width: 620px;
+            }
+
+            .health-card-front,
+            .health-card-back {
+              background-color: #0a192f !important;
+              background-image: linear-gradient(135deg, #0a192f 0%, #1e3a8a 50%, #0284c7 100%) !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+              color-adjust: exact !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
+              box-shadow: none !important;
+              border: 1px solid #1e3a8a !important;
             }
 
             .cut-guide {
               text-align: center;
               font-size: 10px;
-              color: #94a3b8;
-              margin-top: 15px;
+              color: #64748b;
+              margin-top: 18px;
               border-top: 1px dashed #cbd5e1;
-              padding-top: 8px;
-            }
-
-            @page {
-              size: A4 portrait;
-              margin: 15mm 10mm;
+              padding-top: 10px;
+              letter-spacing: 0.03em;
             }
           </style>
         </head>
         <body>
           <div class="print-header">
             <h1>National Smart Health Identity Card</h1>
-            <p>Official Digital Health Credential &bull; Cut along perimeter &bull; Fold to fit standard wallet pocket (85.6mm &times; 53.98mm)</p>
+            <p>Official Digital Health Credential &bull; Cut along perimeter &bull; Standard wallet pocket format (85.6mm &times; 53.98mm)</p>
           </div>
 
           <div class="cards-wrapper">
@@ -224,22 +191,28 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
           <div class="cut-guide">
             ✂ CUT ALONG THE BORDER &bull; SCAN QR CODE WITH ANY SMARTPHONE CAMERA FOR INSTANT EMERGENCY ACCESS
           </div>
-
-          <script>
-            window.onload = function() {
-              setTimeout(function() {
-                window.focus();
-                window.print();
-              }, 400);
-            };
-          </script>
         </body>
       </html>
     `;
 
-    printWindow.document.open();
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
+    doc.open();
+    doc.write(htmlContent);
+    doc.close();
+
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch (e) {
+        console.warn('Iframe print failed, falling back to window.print():', e);
+        window.print();
+      } finally {
+        setIsPrinting(false);
+        setTimeout(() => {
+          iframe.remove();
+        }, 4000);
+      }
+    }, 450);
   };
 
   return (
@@ -258,10 +231,10 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
       >
         <div>
           <h2 style={{ fontSize: '1.55rem', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <CreditCard size={26} color={selectedTheme.previewColor} /> Digital Smart Health Card
+            <CreditCard size={26} color={theme.previewColor} /> Digital Smart Health Card
           </h2>
           <p style={{ fontSize: '0.86rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>
-            Portable QR-enabled health identity pass with critical triage metrics and emergency vitals.
+            Official digital health identity credential &bull; High-resolution full-color printable pass.
           </p>
         </div>
 
@@ -318,88 +291,29 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
             </button>
           </div>
 
-          {/* Primary Print Button */}
+          {/* Primary Print Button with Full Color */}
           <button
             onClick={handlePrint}
+            disabled={isPrinting}
             style={{
               padding: '0.6rem 1.35rem',
-              background: `linear-gradient(135deg, ${selectedTheme.previewColor} 0%, #0f172a 100%)`,
+              background: 'linear-gradient(135deg, #0284c7 0%, #0a192f 100%)',
               color: 'white',
               border: 'none',
               borderRadius: 10,
               fontSize: '0.88rem',
               fontWeight: 800,
-              cursor: 'pointer',
+              cursor: isPrinting ? 'not-allowed' : 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.5rem',
-              boxShadow: '0 4px 14px rgba(2, 132, 199, 0.3)',
+              boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)',
               transition: 'all 0.2s ease',
+              opacity: isPrinting ? 0.7 : 1,
             }}
           >
-            <Printer size={17} /> Print Card (Full Color)
+            <Printer size={17} /> {isPrinting ? 'Preparing Print...' : 'Print Card (Full Color)'}
           </button>
-        </div>
-      </div>
-
-      {/* ── Colorful Theme Palette Selector (Requested by User) ───────── */}
-      <div
-        className="no-print"
-        style={{
-          background: '#ffffff',
-          borderRadius: 14,
-          padding: '0.85rem 1.25rem',
-          border: '1px solid #e2e8f0',
-          marginBottom: '1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '1rem',
-          flexWrap: 'wrap',
-          boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>
-          <Palette size={16} color={selectedTheme.previewColor} /> Select Color Theme:
-        </div>
-
-        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          {THEMES.map((theme) => {
-            const isSelected = selectedTheme.id === theme.id;
-            return (
-              <button
-                key={theme.id}
-                onClick={() => setSelectedTheme(theme)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: 999,
-                  border: isSelected ? `2px solid ${theme.previewColor}` : '1px solid #cbd5e1',
-                  background: isSelected ? '#f8fafc' : '#ffffff',
-                  color: isSelected ? '#0f172a' : '#64748b',
-                  fontSize: '0.78rem',
-                  fontWeight: isSelected ? 800 : 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <span
-                  style={{
-                    width: '12px',
-                    height: '12px',
-                    borderRadius: '50%',
-                    background: theme.gradient,
-                    display: 'inline-block',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                  }}
-                />
-                {theme.name}
-                {isSelected && <Check size={12} color={theme.previewColor} />}
-              </button>
-            );
-          })}
         </div>
       </div>
 
@@ -424,12 +338,13 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
               width: '100%',
               maxWidth: '620px',
               minHeight: '350px',
-              background: selectedTheme.gradient,
+              backgroundColor: '#0a192f',
+              backgroundImage: theme.gradient,
               borderRadius: '22px',
               padding: '1.75rem 2rem',
-              color: selectedTheme.textColor,
+              color: theme.textColor,
               boxShadow: '0 16px 40px rgba(15, 23, 42, 0.25)',
-              border: `1.5px solid ${selectedTheme.border}`,
+              border: `1.5px solid ${theme.border}`,
               position: 'relative',
               overflow: 'hidden',
               display: 'flex',
@@ -493,7 +408,7 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
                   <div style={{ fontSize: '1rem', fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                     Smart Health Card
                   </div>
-                  <div style={{ fontSize: '0.68rem', color: selectedTheme.subTextColor, opacity: 0.95, letterSpacing: '0.03em' }}>
+                  <div style={{ fontSize: '0.68rem', color: theme.subTextColor, opacity: 0.95, letterSpacing: '0.03em' }}>
                     NATIONAL DIGITAL HEALTH SURVEILLANCE AUTHORITY
                   </div>
                 </div>
@@ -504,11 +419,11 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
                 style={{
                   fontSize: '0.72rem',
                   fontWeight: 800,
-                  background: selectedTheme.badgeBg,
-                  border: `1px solid ${selectedTheme.badgeBorder}`,
+                  background: theme.badgeBg,
+                  border: `1px solid ${theme.badgeBorder}`,
                   padding: '0.25rem 0.75rem',
                   borderRadius: 999,
-                  color: selectedTheme.badgeColor,
+                  color: theme.badgeColor,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.35rem',
@@ -566,7 +481,7 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
                   />
                 </div>
 
-                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: selectedTheme.subTextColor, letterSpacing: '0.06em', fontWeight: 800 }}>
+                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: theme.subTextColor, letterSpacing: '0.06em', fontWeight: 800 }}>
                   Patient Full Name
                 </div>
                 <div style={{ fontSize: '1.45rem', fontWeight: 900, margin: '0.1rem 0 0.75rem 0', lineHeight: 1.15, textShadow: '0 2px 4px rgba(0,0,0,0.2)' }}>
@@ -575,7 +490,7 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.65rem' }}>
                   <div>
-                    <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: selectedTheme.subTextColor, fontWeight: 700 }}>
+                    <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: theme.subTextColor, fontWeight: 700 }}>
                       Health ID (ABHA)
                     </div>
                     <div style={{ fontSize: '0.96rem', fontWeight: 900, fontFamily: 'monospace', color: '#ffffff', letterSpacing: '0.04em' }}>
@@ -583,7 +498,7 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: selectedTheme.subTextColor, fontWeight: 700 }}>
+                    <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: theme.subTextColor, fontWeight: 700 }}>
                       Blood Group
                     </div>
                     <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#f87171', display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
@@ -593,7 +508,7 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
                 </div>
 
                 <div style={{ fontSize: '0.76rem', color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <MapPin size={13} color={selectedTheme.accent} />
+                  <MapPin size={13} color={theme.accent} />
                   <span>District: <strong>{cardData.district || 'Central District'}</strong></span>
                 </div>
               </div>
@@ -640,12 +555,12 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <Phone size={13} color={selectedTheme.accent} />
+                <Phone size={13} color={theme.accent} />
                 <span>ICE: <strong>{cardData.emergencyContactName}</strong> ({cardData.emergencyContactPhone})</span>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: selectedTheme.subTextColor, fontSize: '0.7rem' }}>
-                <Shield size={12} color={selectedTheme.accent} /> Cryptographically Signed Card &bull; ISO/IEC 18013
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: theme.subTextColor, fontSize: '0.7rem' }}>
+                <Shield size={12} color={theme.accent} /> Cryptographically Signed Card &bull; ISO/IEC 18013
               </div>
             </div>
           </div>
@@ -661,12 +576,13 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
               width: '100%',
               maxWidth: '620px',
               minHeight: '350px',
-              background: selectedTheme.gradient,
+              backgroundColor: '#0a192f',
+              backgroundImage: theme.gradient,
               borderRadius: '22px',
               padding: '1.75rem 2rem',
-              color: selectedTheme.textColor,
+              color: theme.textColor,
               boxShadow: '0 16px 40px rgba(15, 23, 42, 0.25)',
-              border: `1.5px solid ${selectedTheme.border}`,
+              border: `1.5px solid ${theme.border}`,
               position: 'relative',
               overflow: 'hidden',
               display: 'flex',
@@ -691,7 +607,7 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
             {/* Back Header */}
             <div style={{ marginTop: '38px', paddingTop: '0.75rem', position: 'relative', zIndex: 2 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', color: selectedTheme.accent }}>
+                <div style={{ fontSize: '0.8rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', color: theme.accent }}>
                   First-Responder Emergency Care Protocol
                 </div>
                 <span style={{ fontSize: '0.68rem', background: 'rgba(255, 255, 255, 0.15)', padding: '0.2rem 0.5rem', borderRadius: 4, fontFamily: 'monospace' }}>
@@ -727,8 +643,8 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
                     padding: '0.75rem',
                   }}
                 >
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', color: selectedTheme.subTextColor, display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem' }}>
-                    <Info size={12} color={selectedTheme.accent} /> Chronic Medical Conditions
+                  <div style={{ fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', color: theme.subTextColor, display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.25rem' }}>
+                    <Info size={12} color={theme.accent} /> Chronic Medical Conditions
                   </div>
                   <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#ffffff' }}>
                     {cardData.chronicConditions || 'None Reported'}
@@ -768,9 +684,9 @@ export const SmartHealthCard: React.FC<SmartHealthCardProps> = ({ cardData }) =>
               }}
             >
               <div>
-                <span style={{ color: selectedTheme.subTextColor, fontWeight: 600 }}>Emergency Hotline: </span>
+                <span style={{ color: theme.subTextColor, fontWeight: 600 }}>Emergency Hotline: </span>
                 <strong style={{ color: '#ffffff' }}>108 / 112</strong> &bull;{' '}
-                <span style={{ color: selectedTheme.subTextColor }}>SmartHealth Desk: </span>
+                <span style={{ color: theme.subTextColor }}>SmartHealth Desk: </span>
                 <strong style={{ color: '#ffffff' }}>1800-SMART-HEALTH</strong>
               </div>
 
